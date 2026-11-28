@@ -70,14 +70,15 @@ class WeedDataset(Dataset):
         return self.transform(img), int(self.labels[i])
 
 
-def build_transforms(image_size):
+def build_transforms(image_size, augment=True):
     # Augmentation ONLY for training; validation/test see the clean image.
+    # augment=False is used only for the 'no augmentation' ablation.
     train_tf = transforms.Compose([
         transforms.Resize((image_size, image_size)),
-        transforms.RandomHorizontalFlip(),
-        transforms.RandomVerticalFlip(),
-        transforms.RandomRotation(15),
-        transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2),
+        *([transforms.RandomHorizontalFlip(),
+           transforms.RandomVerticalFlip(),
+           transforms.RandomRotation(15),
+           transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2)] if augment else []),
         transforms.ToTensor(),
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
     ])
@@ -92,10 +93,13 @@ def build_transforms(image_size):
 # ----------------------------------------------------------------------------
 # 2. Model: pretrained backbone + CUSTOM head
 # ----------------------------------------------------------------------------
-def build_model(arch, num_classes, pretrained, head_dropout):
+def build_model(arch, num_classes, pretrained, head_dropout, default_head=False):
     weights = "DEFAULT" if pretrained else None
     model = getattr(models, arch)(weights=weights)
     in_features = model.fc.in_features  # 2048 for resnet50
+    if default_head:                    # ablation: plain single linear layer (torchvision's default style)
+        model.fc = nn.Linear(in_features, num_classes)
+        return model
     model.fc = nn.Sequential(           # <- the custom head
         nn.Dropout(head_dropout),
         nn.Linear(in_features, 512),
@@ -178,7 +182,7 @@ def train_one_fold(fold, args, df, class_names, trainval_idx, heldout_idx, devic
     fit_idx, es_idx = train_test_split(
         trainval_idx, test_size=0.1, stratify=labels_all[trainval_idx], random_state=RANDOM_SEED)
 
-    train_tf, eval_tf = build_transforms(args.image_size)
+    train_tf, eval_tf = build_transforms(args.image_size, not args.no_augment)
     loader_kw = dict(batch_size=args.batch_size, num_workers=args.workers,
                      pin_memory=device.type == "cuda")
     train_loader = DataLoader(WeedDataset(paths_all[fit_idx], labels_all[fit_idx], args.root, train_tf),
@@ -188,7 +192,8 @@ def train_one_fold(fold, args, df, class_names, trainval_idx, heldout_idx, devic
     held_loader = DataLoader(WeedDataset(paths_all[heldout_idx], labels_all[heldout_idx], args.root, eval_tf),
                              shuffle=False, **loader_kw)
 
-    model = build_model(args.arch, num_classes, not args.no_pretrained, args.head_dropout).to(device)
+    model = build_model(args.arch, num_classes, not args.no_pretrained, args.head_dropout,
+                        args.default_head).to(device)
 
     weights = compute_class_weights(labels_all[fit_idx], num_classes).to(device) if args.class_weights else None
     if args.loss == "focal":
@@ -278,6 +283,10 @@ def parse_args():
     ap.add_argument("--class-weights", dest="class_weights", action="store_true", default=True)
     ap.add_argument("--no-class-weights", dest="class_weights", action="store_false")
     ap.add_argument("--folds", type=int, default=5)
+    # Ablation switches (Phase 8). Defaults reproduce the main model exactly.
+    ap.add_argument("--default-head", action="store_true", help="ablation: single linear layer instead of the custom head")
+    ap.add_argument("--no-augment", action="store_true", help="ablation: train without augmentation")
+    ap.add_argument("--only-folds", default="", help="e.g. '1' or '1,2': run just these folds (1-based) to save GPU time")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--smoke", action="store_true",
                     help="tiny run: 2 folds, 2 epochs, no pretrained weights, resnet18, 64px")
@@ -311,7 +320,10 @@ def main():
 
     skf = StratifiedKFold(n_splits=args.folds, shuffle=True, random_state=RANDOM_SEED)
     fold_results = []
+    only = {int(x) for x in args.only_folds.split(",") if x.strip()}
     for fold, (trainval_idx, heldout_idx) in enumerate(skf.split(df, df["label"]), start=1):
+        if only and fold not in only:
+            continue
         done_file = out_dir / f"fold{fold}_result.json"
         if done_file.exists():
             print(f"Fold {fold}: already finished, loading saved result.")
@@ -324,7 +336,7 @@ def main():
         print(f"Fold {fold} held-out: acc {result['accuracy']:.4f}  F1 {result['f1_macro']:.4f}")
 
     # Summary in the same shape as classical_ml_results.csv
-    n_params = sum(p.numel() for p in build_model(args.arch, len(class_names), False, args.head_dropout).parameters())
+    n_params = sum(p.numel() for p in build_model(args.arch, len(class_names), False, args.head_dropout, args.default_head).parameters())
     summary = {"model": f"custom_{args.arch}"}
     for m in ["accuracy", "f1_macro", "precision_macro", "recall_macro", "inference_ms_per_image"]:
         vals = [r[m] for r in fold_results]
@@ -333,7 +345,8 @@ def main():
     summary["params"] = n_params
     summary["settings"] = str({k: getattr(args, k) for k in
                                ["arch", "loss", "gamma", "class_weights", "lr", "backbone_lr_factor",
-                                "batch_size", "freeze_epochs", "head_dropout", "image_size"]})
+                                "batch_size", "freeze_epochs", "head_dropout", "image_size",
+                                "default_head", "no_augment", "only_folds"]})
     pd.DataFrame([summary]).to_csv(args.results_csv, index=False)
     # Per-fold curves for the visualisation lead (loss/accuracy plots)
     (out_dir / "histories.json").write_text(json.dumps({r["fold"]: r["history"] for r in fold_results}))
