@@ -1,0 +1,11 @@
+model,actual,predicted_as,share_of_actual_class
+svm,Snake weed,Negative,0.3843137254901961
+svm,Parthenium,Negative,0.36732026143790847
+svm,Chinee apple,Negative,0.3668639053254438
+svm,Rubber vine,Negative,0.33112582781456956
+svm,Parkinsonia,Negative,0.3290322580645161
+cnn,Snake weed,Chinee apple,0.040522875816993466
+cnn,Chinee apple,Negative,0.036686390532544376
+cnn,Siam weed,Negative,0.031055900621118016
+cnn,Snake weed,Negative,0.030065359477124187
+cnn,Chinee apple,Snake weed,0.02603550295857988

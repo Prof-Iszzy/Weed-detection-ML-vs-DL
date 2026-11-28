@@ -1,0 +1,2 @@
+model,params,inference_ms_per_image,inference_note
+custom_resnet50,24562761,3.7896482854639117,"cuda, includes image loading"

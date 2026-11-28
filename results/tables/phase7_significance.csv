@@ -1,0 +1,12 @@
+test,metric,n_pairs,mean_diff_cnn_minus_svm,ci95_low,ci95_high,statistic,p_value,note
+paired t-test (fold-models on test set),accuracy,5,0.21888085268366958,0.20775588140080192,0.23000582396653724,54.62581939343634,6.723412155584177e-07,
+paired t-test (fold-models on test set),macro-F1,5,0.31120298896509835,0.29856277229389455,0.32384320563630214,68.35626618675556,2.7442175635331894e-07,
+paired t-test (held-out CV folds),accuracy,5,0.21415222801333517,0.19627810943840857,0.23202634658826177,33.2649636815598,4.870696490124759e-06,
+paired t-test (held-out CV folds),macro-F1,5,0.3022474236768139,0.2761810678803519,0.3283137794732759,32.193736116347914,5.549800519500584e-06,
+Wilcoxon signed-rank (fold-models on test set),accuracy,5,0.21888085268366958,,,0.0,0.0625,with 5 pairs the smallest possible two-sided p is 0.0625
+Wilcoxon signed-rank (fold-models on test set),macro-F1,5,0.31120298896509835,,,0.0,0.0625,with 5 pairs the smallest possible two-sided p is 0.0625
+McNemar exact (same test images),fold 1 models,2627,0.223829463266083,,,"SVM-only correct=56, CNN-only correct=644",1.2920312189705274e-127,
+McNemar exact (same test images),fold 2 models,2627,0.2150742291587362,,,"SVM-only correct=80, CNN-only correct=645",1.3113349902627535e-110,
+McNemar exact (same test images),fold 3 models,2627,0.22535211267605634,,,"SVM-only correct=54, CNN-only correct=646",9.515696086841571e-130,
+McNemar exact (same test images),fold 4 models,2627,0.20479634564141608,,,"SVM-only correct=86, CNN-only correct=624",1.3382147255319567e-101,
+McNemar exact (same test images),fold 5 models,2627,0.22535211267605634,,,"SVM-only correct=64, CNN-only correct=656",1.3070194736367955e-124,

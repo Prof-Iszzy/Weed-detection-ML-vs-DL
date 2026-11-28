@@ -1,0 +1,2 @@
+model,params,inference_ms_per_image,inference_note
+svm,7043,2.194321976898739,"cpu, features already extracted (extraction time not included); params = mean number of support vectors"
