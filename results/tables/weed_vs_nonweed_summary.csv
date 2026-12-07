@@ -1,0 +1,3 @@
+model,weed_flagged_deepweeds,negative_ok_deepweeds,flagged_unseen_mfwd
+SVM,0.681 +/- 0.008,0.899 +/- 0.003,0.059 +/- 0.005
+custom CNN,0.977 +/- 0.003,0.939 +/- 0.010,0.733 +/- 0.104

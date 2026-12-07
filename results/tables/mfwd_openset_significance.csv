@@ -1,0 +1,7 @@
+test,p_value,cnn_only_correct,svm_only_correct
+paired t-test on fold false-alarm rates,0.00019188544188703346,,
+"McNemar exact, fold 1 models",0.0,56.0,1405.0
+"McNemar exact, fold 2 models",0.0,13.0,2050.0
+"McNemar exact, fold 3 models",0.0,41.0,2024.0
+"McNemar exact, fold 4 models",0.0,33.0,1907.0
+"McNemar exact, fold 5 models",0.0,27.0,1569.0
